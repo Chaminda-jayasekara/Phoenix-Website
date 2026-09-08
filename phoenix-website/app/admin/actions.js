@@ -90,6 +90,44 @@ export async function upsertCategory(prevState, formData) {
     }
   }
 
+  // Custom fields arrive as a JSON string built client-side by
+  // CustomFieldsBuilder (one hidden input holding the whole array).
+  const customFieldsRaw = String(formData.get("customFields") || "[]").trim();
+  let customFields = [];
+  try {
+    customFields = customFieldsRaw ? JSON.parse(customFieldsRaw) : [];
+    if (!Array.isArray(customFields)) throw new Error("not an array");
+  } catch {
+    return { error: "Custom fields data was malformed — please re-add them." };
+  }
+  customFields = customFields
+    .map((f) => ({
+      key: String(f.key || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9_]+/g, "_")
+        .replace(/^_+|_+$/g, ""),
+      label: String(f.label || "").trim(),
+      type: ["text", "textarea", "number", "email", "tel", "url", "select", "checkbox"].includes(f.type)
+        ? f.type
+        : "text",
+      required: !!f.required,
+      options: String(f.options || "").trim(),
+      hint: String(f.hint || "").trim(),
+    }))
+    .filter((f) => f.key && f.label);
+
+  const seenKeys = new Set();
+  for (const f of customFields) {
+    if (seenKeys.has(f.key)) {
+      return { error: `Duplicate custom field key: "${f.key}". Each field needs a unique key.` };
+    }
+    seenKeys.add(f.key);
+    if (f.type === "select" && !f.options) {
+      return { error: `Custom field "${f.label}" is a dropdown but has no options.` };
+    }
+  }
+
   const payload = {
     slug: String(formData.get("slug") || "")
       .trim()
@@ -108,6 +146,8 @@ export async function upsertCategory(prevState, formData) {
     rules_pdf_url: String(formData.get("rulesPdfUrl") || ""),
     whatsapp_group_link: String(formData.get("whatsappGroupLink") || ""),
     sort_order: Number(formData.get("sortOrder") || 0),
+    is_open: formData.get("isOpen") === "on",
+    custom_fields: customFields,
   };
 
   if (!payload.slug || !payload.label) {
@@ -139,6 +179,25 @@ export async function deleteCategory(id) {
   revalidatePath("/admin/categories");
 }
 
+// Bulk open/close — lets the admin hide every category from the site
+// in one click (e.g. when registrations close site-wide) instead of
+// editing each one individually.
+export async function setAllCategoriesOpen(open) {
+  const { data: rows, error: fetchError } = await supabaseAdmin.from("categories").select("id");
+  if (fetchError) return { error: fetchError.message };
+
+  const ids = (rows || []).map((r) => r.id);
+  if (ids.length > 0) {
+    const { error } = await supabaseAdmin.from("categories").update({ is_open: open }).in("id", ids);
+    if (error) return { error: error.message };
+  }
+
+  revalidatePath("/categories");
+  revalidatePath("/admin");
+  revalidatePath("/admin/categories");
+  return { success: true };
+}
+
 export async function updateSiteSettings(prevState, formData) {
   const eventDateRaw = formData.get("eventDate");
   const payload = {
@@ -148,6 +207,8 @@ export async function updateSiteSettings(prevState, formData) {
     general_rules_pdf_url: String(formData.get("generalRulesPdfUrl") || ""),
     school_whatsapp_link: String(formData.get("schoolWhatsappLink") || ""),
     university_whatsapp_link: String(formData.get("universityWhatsappLink") || ""),
+    school_registration_open: formData.get("schoolRegistrationOpen") === "on",
+    university_registration_open: formData.get("universityRegistrationOpen") === "on",
   };
 
   const { error } = await supabaseAdmin.from("site_settings").update(payload).eq("id", 1);
@@ -155,6 +216,8 @@ export async function updateSiteSettings(prevState, formData) {
 
   revalidatePath("/");
   revalidatePath("/admin/settings");
+  revalidatePath("/register/school");
+  revalidatePath("/register/university");
   return { success: true };
 }
 

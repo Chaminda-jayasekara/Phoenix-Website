@@ -40,6 +40,38 @@ export default function SettingsForm({ initial }) {
         />
       </Field>
 
+      <div className="mt-2 pt-4 border-t border-border">
+        <div className="text-[12.5px] text-muted mb-3 font-semibold">Registration availability</div>
+        <div className="flex items-center gap-2 mb-3">
+          <input
+            type="checkbox"
+            name="schoolRegistrationOpen"
+            id="schoolRegistrationOpen"
+            defaultChecked={initial ? initial.school_registration_open !== false : true}
+            className="accent-flame1"
+          />
+          <label htmlFor="schoolRegistrationOpen" className="text-sm">
+            School registration open
+          </label>
+        </div>
+        <div className="flex items-center gap-2 mb-1">
+          <input
+            type="checkbox"
+            name="universityRegistrationOpen"
+            id="universityRegistrationOpen"
+            defaultChecked={initial ? initial.university_registration_open !== false : true}
+            className="accent-flame1"
+          />
+          <label htmlFor="universityRegistrationOpen" className="text-sm">
+            University registration open
+          </label>
+        </div>
+        <p className="text-muted text-[11px] mt-1">
+          Turning one off immediately removes that registration option from the homepage and blocks new
+          submissions — for both, and for anyone posting directly to the API.
+        </p>
+      </div>
+
       {state?.error && <ErrorText>{state.error}</ErrorText>}
       {state?.success && <div className="text-teal text-[12.5px] mt-1">Saved.</div>}
       <div className="mt-4">

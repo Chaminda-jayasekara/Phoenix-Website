@@ -32,6 +32,13 @@ export default function CategoryRegistrationForm({ category }) {
     company: "",
     consent: false,
   });
+  const customFields = category.customFields || [];
+  const [customValues, setCustomValues] = useState(() =>
+    Object.fromEntries(customFields.map((f) => [f.key, f.type === "checkbox" ? false : ""]))
+  );
+  function updateCustom(key, value) {
+    setCustomValues((v) => ({ ...v, [key]: value }));
+  }
   const [errors, setErrors] = useState({});
   const [institutions, setInstitutions] = useState([]);
   const [loadingInstitutions, setLoadingInstitutions] = useState(true);
@@ -70,6 +77,13 @@ export default function CategoryRegistrationForm({ category }) {
       if (!form.eventType) e.eventType = "Required";
       if (form.eventType && !form.language) e.language = "Required";
     }
+    customFields.forEach((f) => {
+      if (!f.required) return;
+      const val = customValues[f.key];
+      if (f.type === "checkbox" ? !val : !String(val || "").trim()) {
+        e[`custom_${f.key}`] = "Required";
+      }
+    });
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -123,6 +137,7 @@ export default function CategoryRegistrationForm({ category }) {
         email: form.email,
         is_group: category.supportsGroupEntry ? form.entryType === "group" : false,
         team_members: category.supportsGroupEntry && form.entryType === "group" ? form.teamMembers || null : null,
+        custom_field_values: customValues,
       });
       if (contestantErr) throw contestantErr;
 
@@ -308,6 +323,22 @@ export default function CategoryRegistrationForm({ category }) {
               )}
             </>
           )}
+
+          {customFields.length > 0 && (
+            <>
+              <div className="h-px bg-border my-4" />
+              {customFields.map((f) => (
+                <CustomFieldInput
+                  key={f.key}
+                  field={f}
+                  value={customValues[f.key]}
+                  onChange={(v) => updateCustom(f.key, v)}
+                  error={errors[`custom_${f.key}`]}
+                />
+              ))}
+            </>
+          )}
+
           <div className="flex justify-end mt-2">
             <Button onClick={goNext}>Continue</Button>
           </div>
@@ -371,6 +402,13 @@ export default function CategoryRegistrationForm({ category }) {
           )}
           <ReviewRow label="Institution" value={selectedInstitution?.name} />
           <ReviewRow label="Contact" value={form.contact} />
+          {customFields.map((f) => (
+            <ReviewRow
+              key={f.key}
+              label={f.label}
+              value={f.type === "checkbox" ? (customValues[f.key] ? "Yes" : "No") : customValues[f.key] || "—"}
+            />
+          ))}
 
           {category.hasSubmission !== false && (
             <div className="mt-4">
@@ -409,5 +447,70 @@ export default function CategoryRegistrationForm({ category }) {
         </Card>
       )}
     </div>
+  );
+}
+
+// Renders one admin-defined extra question, in whichever input shape
+// fits its type. Kept separate from the main form so the step-1 JSX
+// above stays readable even as the number of field types grows.
+function CustomFieldInput({ field, value, onChange, error }) {
+  if (field.type === "checkbox") {
+    return (
+      <div className="flex items-center gap-2 mb-4">
+        <input
+          type="checkbox"
+          id={`custom-${field.key}`}
+          checked={!!value}
+          onChange={(e) => onChange(e.target.checked)}
+          className="accent-flame1"
+        />
+        <label htmlFor={`custom-${field.key}`} className="text-[13px]">
+          {field.label} {field.required && <span className="text-flame1">*</span>}
+        </label>
+        {error && <ErrorText>{error}</ErrorText>}
+      </div>
+    );
+  }
+
+  if (field.type === "select") {
+    const options = String(field.options || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return (
+      <Field label={field.label} required={field.required} hint={field.hint}>
+        <Select value={value || ""} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Select</option>
+          {options.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </Select>
+        {error && <ErrorText>{error}</ErrorText>}
+      </Field>
+    );
+  }
+
+  if (field.type === "textarea") {
+    return (
+      <Field label={field.label} required={field.required} hint={field.hint}>
+        <textarea
+          value={value || ""}
+          onChange={(e) => onChange(e.target.value)}
+          rows={3}
+          className="w-full bg-surfaceAlt border border-border rounded-lg px-3 py-2.5 text-white text-sm outline-none"
+        />
+        {error && <ErrorText>{error}</ErrorText>}
+      </Field>
+    );
+  }
+
+  const inputType = ["number", "email", "tel", "url"].includes(field.type) ? field.type : "text";
+  return (
+    <Field label={field.label} required={field.required} hint={field.hint}>
+      <Input type={inputType} value={value || ""} onChange={(e) => onChange(e.target.value)} />
+      {error && <ErrorText>{error}</ErrorText>}
+    </Field>
   );
 }

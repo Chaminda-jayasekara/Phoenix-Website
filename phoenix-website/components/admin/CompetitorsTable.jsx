@@ -6,21 +6,37 @@ import TablePagination from "@/components/admin/TablePagination";
 
 const PAGE_SIZE = 50;
 
-function exportContestants(list, label) {
-  const rows = list.map((c) => ({
-    Name: c.full_name,
-    "Name with Initials": c.name_with_initials,
-    Category: c.category,
-    "Sub-category": c.sub_category || "",
-    "Age category": c.age_category,
-    Contact: c.contact,
-    Email: c.email,
-    Institution: c.institution_name || "",
-    Group: c.is_group ? "Yes" : "No",
-    "Team members": c.team_members || "",
-    "Submission link": c.submission_link || "",
-    "Registered At": new Date(c.created_at).toLocaleString(),
-  }));
+function exportContestants(list, label, categories) {
+  // Union of every custom field key used by categories present in this
+  // export, so each gets its own column (blank where not applicable).
+  const customKeys = [];
+  categories.forEach((c) => {
+    (c.customFields || []).forEach((f) => {
+      if (!customKeys.find((k) => k.key === f.key)) customKeys.push(f);
+    });
+  });
+
+  const rows = list.map((c) => {
+    const row = {
+      Name: c.full_name,
+      "Name with Initials": c.name_with_initials,
+      Category: c.category,
+      "Sub-category": c.sub_category || "",
+      "Age category": c.age_category,
+      Contact: c.contact,
+      Email: c.email,
+      Institution: c.institution_name || "",
+      Group: c.is_group ? "Yes" : "No",
+      "Team members": c.team_members || "",
+      "Submission link": c.submission_link || "",
+      "Registered At": new Date(c.created_at).toLocaleString(),
+    };
+    customKeys.forEach((f) => {
+      const val = (c.custom_field_values || {})[f.key];
+      row[f.label] = f.type === "checkbox" ? (val ? "Yes" : val === false ? "No" : "") : val ?? "";
+    });
+    return row;
+  });
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, label.slice(0, 31));
@@ -81,7 +97,7 @@ export default function CompetitorsTable({ contestants, categories }) {
           className="bg-surfaceAlt border border-border rounded-lg px-3 py-1.5 text-[12.5px] outline-none flex-1 min-w-[160px] text-white"
         />
         <button
-          onClick={() => exportContestants(filtered, filterLabel)}
+          onClick={() => exportContestants(filtered, filterLabel, categories)}
           disabled={filtered.length === 0}
           className="text-[12px] px-3 py-1.5 rounded-full border border-teal text-teal font-semibold disabled:opacity-40 whitespace-nowrap"
         >
@@ -175,6 +191,12 @@ function CompetitorRow({ c, categories, expanded, onToggle }) {
                   "— (no submission required)"
                 )}
               </div>
+              {customFieldEntries(c, categories).map(({ label, value }) => (
+                <div key={label}>
+                  <span className="text-muted">{label}: </span>
+                  {value}
+                </div>
+              ))}
             </div>
           </td>
         </tr>
@@ -185,6 +207,17 @@ function CompetitorRow({ c, categories, expanded, onToggle }) {
 
 function categoryLabel(dbCategory, categories) {
   return categories.find((c) => c.dbCategory === dbCategory)?.label || dbCategory;
+}
+
+function customFieldEntries(c, categories) {
+  const fields = categories.find((cat) => cat.dbCategory === c.category)?.customFields || [];
+  const values = c.custom_field_values || {};
+  return fields
+    .filter((f) => values[f.key] !== undefined && values[f.key] !== "")
+    .map((f) => ({
+      label: f.label,
+      value: f.type === "checkbox" ? (values[f.key] ? "Yes" : "No") : String(values[f.key]),
+    }));
 }
 
 function FilterPill({ active, onClick, label }) {

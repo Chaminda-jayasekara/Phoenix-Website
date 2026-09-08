@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getCategoryBySlug } from "@/lib/categories";
 import CategoryRegistrationForm from "@/components/CategoryRegistrationForm";
+import ClosedNotice from "@/components/ClosedNotice";
 import PageShell from "@/components/PageShell";
 
 // Cached for 60 seconds, then refreshed on the next request — avoids
@@ -17,6 +18,16 @@ export async function generateMetadata({ params }) {
 export default async function CategoryRegisterPage({ params }) {
   const category = await getCategoryBySlug(params.slug);
   if (!category) notFound();
+  if (!category.isOpen) {
+    return (
+      <PageShell>
+        <ClosedNotice
+          title="Registration closed"
+          message={`Registration for ${category.label} is currently closed.`}
+        />
+      </PageShell>
+    );
+  }
   return (
     <PageShell>
       <CategoryRegistrationForm category={category} />

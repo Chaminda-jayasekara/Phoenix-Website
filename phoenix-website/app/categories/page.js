@@ -11,7 +11,7 @@ export const revalidate = 60;
 export const metadata = { title: "Categories — PHOENIX'26" };
 
 export default async function CategoriesPage() {
-  const categories = await getCategories();
+  const categories = (await getCategories()).filter((c) => c.isOpen);
 
   return (
     <PageShell>

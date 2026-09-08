@@ -23,6 +23,8 @@ export function mapDbCategory(row) {
     rulesPdfUrl: row.rules_pdf_url || "",
     whatsappGroupLink: row.whatsapp_group_link || "",
     sortOrder: row.sort_order || 0,
+    isOpen: row.is_open !== false,
+    customFields: Array.isArray(row.custom_fields) ? row.custom_fields : [],
   };
 }
 

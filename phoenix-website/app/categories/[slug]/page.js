@@ -29,11 +29,17 @@ export default async function CategoryPage({ params }) {
       <RulesEmbed videoUrl={category.rulesVideoUrl} pdfUrl={category.rulesPdfUrl} />
 
       <div className="mt-8">
-        <Link href={`/categories/${category.slug}/register`}>
-          <button className="w-full bg-ember text-ink font-bold py-3 rounded-xl text-sm">
-            Register Now →
-          </button>
-        </Link>
+        {category.isOpen ? (
+          <Link href={`/categories/${category.slug}/register`}>
+            <button className="w-full bg-ember text-ink font-bold py-3 rounded-xl text-sm">
+              Register Now →
+            </button>
+          </Link>
+        ) : (
+          <div className="text-center text-muted text-[12.5px] border border-border rounded-xl py-3">
+            Registration for this category is currently closed.
+          </div>
+        )}
       </div>
 
       <div className="mt-4 text-center">

@@ -13,6 +13,8 @@ export const revalidate = 60;
 
 export default async function Home() {
   const settings = await getSiteSettings();
+  const schoolOpen = settings?.school_registration_open !== false;
+  const universityOpen = settings?.university_registration_open !== false;
 
   return (
     <PageShell>
@@ -62,40 +64,46 @@ export default async function Home() {
         </Card>
       </Link>
 
-      <div className="pt-6 border-t border-border">
-        <div className="font-bold text-base mb-1">Institution Registration</div>
-        <p className="text-muted text-[12.5px] mb-4">
-          Every school and university registers once, before students can enter a category.
-        </p>
-        <div className="flex flex-col gap-4">
-          <Link href="/register/school">
-            <Card className="hover:border-flame1 transition-colors cursor-pointer">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-base">School Registration</div>
-                  <div className="text-muted text-[12.5px] mt-1">
-                    Name, province/district, MIC, President, Secretary
+      {(schoolOpen || universityOpen) && (
+        <div className="pt-6 border-t border-border">
+          <div className="font-bold text-base mb-1">Institution Registration</div>
+          <p className="text-muted text-[12.5px] mb-4">
+            Every school and university registers once, before students can enter a category.
+          </p>
+          <div className="flex flex-col gap-4">
+            {schoolOpen && (
+              <Link href="/register/school">
+                <Card className="hover:border-flame1 transition-colors cursor-pointer">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-base">School Registration</div>
+                      <div className="text-muted text-[12.5px] mt-1">
+                        Name, province/district, MIC, President, Secretary
+                      </div>
+                    </div>
+                    <div className="text-flame2 text-xl">→</div>
                   </div>
-                </div>
-                <div className="text-flame2 text-xl">→</div>
-              </div>
-            </Card>
-          </Link>
-          <Link href="/register/university">
-            <Card className="hover:border-flame1 transition-colors cursor-pointer">
-              <div className="flex items-center justify-between">
-                <div>
-                  <div className="font-bold text-base">University Registration</div>
-                  <div className="text-muted text-[12.5px] mt-1">
-                    Govt list or other, Senior Treasurer/MIC, President, Secretary
+                </Card>
+              </Link>
+            )}
+            {universityOpen && (
+              <Link href="/register/university">
+                <Card className="hover:border-flame1 transition-colors cursor-pointer">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-bold text-base">University Registration</div>
+                      <div className="text-muted text-[12.5px] mt-1">
+                        Govt list or other, Senior Treasurer/MIC, President, Secretary
+                      </div>
+                    </div>
+                    <div className="text-flame2 text-xl">→</div>
                   </div>
-                </div>
-                <div className="text-flame2 text-xl">→</div>
-              </div>
-            </Card>
-          </Link>
+                </Card>
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   </PageShell>
   );

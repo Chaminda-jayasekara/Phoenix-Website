@@ -31,7 +31,11 @@ export default async function AdminCompetitorsPage() {
   const institutionById = Object.fromEntries((institutions || []).map((i) => [i.id, i.name]));
 
   const { data: categoriesData } = await supabaseAdmin.from("categories").select("*").order("sort_order");
-  const categories = (categoriesData || []).map((c) => ({ dbCategory: c.slug, label: c.label }));
+  const categories = (categoriesData || []).map((c) => ({
+    dbCategory: c.slug,
+    label: c.label,
+    customFields: Array.isArray(c.custom_fields) ? c.custom_fields : [],
+  }));
 
   const merged = (contestants || []).map((c) => ({
     ...c,
