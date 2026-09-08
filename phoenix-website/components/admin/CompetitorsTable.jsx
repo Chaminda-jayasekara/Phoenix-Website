@@ -2,6 +2,9 @@
 
 import { useState, useMemo } from "react";
 import * as XLSX from "xlsx";
+import TablePagination from "@/components/admin/TablePagination";
+
+const PAGE_SIZE = 50;
 
 function exportContestants(list, label) {
   const rows = list.map((c) => ({
@@ -28,6 +31,7 @@ export default function CompetitorsTable({ contestants, categories }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(null);
+  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     let list = filter === "all" ? contestants : contestants.filter((c) => c.category === filter);
@@ -43,24 +47,37 @@ export default function CompetitorsTable({ contestants, categories }) {
     return list;
   }, [contestants, filter, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function updateFilter(f) {
+    setFilter(f);
+    setPage(1);
+  }
+  function updateSearch(v) {
+    setSearch(v);
+    setPage(1);
+  }
+
   const filterLabel = filter === "all" ? "All Competitors" : categoryLabel(filter, categories);
 
   return (
     <div>
       <div className="flex flex-wrap gap-2 mb-4 items-center">
-        <FilterPill active={filter === "all"} onClick={() => setFilter("all")} label="All" />
+        <FilterPill active={filter === "all"} onClick={() => updateFilter("all")} label="All" />
         {categories.map((c) => (
           <FilterPill
             key={c.dbCategory}
             active={filter === c.dbCategory}
-            onClick={() => setFilter(c.dbCategory)}
+            onClick={() => updateFilter(c.dbCategory)}
             label={c.label}
           />
         ))}
         <input
           placeholder="Search name, institution, email…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => updateSearch(e.target.value)}
           className="bg-surfaceAlt border border-border rounded-lg px-3 py-1.5 text-[12.5px] outline-none flex-1 min-w-[160px] text-white"
         />
         <button
@@ -68,7 +85,7 @@ export default function CompetitorsTable({ contestants, categories }) {
           disabled={filtered.length === 0}
           className="text-[12px] px-3 py-1.5 rounded-full border border-teal text-teal font-semibold disabled:opacity-40 whitespace-nowrap"
         >
-          ↓ Export Excel
+          ↓ Export Excel ({filtered.length})
         </button>
       </div>
 
@@ -86,7 +103,7 @@ export default function CompetitorsTable({ contestants, categories }) {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((c) => (
+            {pageItems.map((c) => (
               <CompetitorRow
                 key={c.id}
                 c={c}
@@ -99,6 +116,14 @@ export default function CompetitorsTable({ contestants, categories }) {
         </table>
         {filtered.length === 0 && <div className="text-center text-muted text-sm py-8">No competitors match.</div>}
       </div>
+
+      <TablePagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }

@@ -2,6 +2,9 @@
 
 import { useState, useMemo } from "react";
 import * as XLSX from "xlsx";
+import TablePagination from "@/components/admin/TablePagination";
+
+const PAGE_SIZE = 50;
 
 function exportInstitutions(list, label) {
   const rows = list.map((inst) => {
@@ -38,6 +41,7 @@ export default function InstitutionsTable({ institutions }) {
   const [filter, setFilter] = useState("all");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState(null);
+  const [page, setPage] = useState(1);
 
   const filtered = useMemo(() => {
     let list = filter === "all" ? institutions : institutions.filter((i) => i.type === filter);
@@ -53,6 +57,19 @@ export default function InstitutionsTable({ institutions }) {
     return list;
   }, [institutions, filter, search]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function updateFilter(f) {
+    setFilter(f);
+    setPage(1);
+  }
+  function updateSearch(v) {
+    setSearch(v);
+    setPage(1);
+  }
+
   const filterLabel = filter === "all" ? "All Institutions" : filter === "school" ? "Schools" : "Universities";
 
   return (
@@ -61,7 +78,7 @@ export default function InstitutionsTable({ institutions }) {
         {["all", "school", "university"].map((f) => (
           <button
             key={f}
-            onClick={() => setFilter(f)}
+            onClick={() => updateFilter(f)}
             className={`text-[12px] px-3 py-1.5 rounded-full border border-border font-semibold ${
               filter === f ? "bg-ember text-ink" : "text-muted"
             }`}
@@ -72,7 +89,7 @@ export default function InstitutionsTable({ institutions }) {
         <input
           placeholder="Search name, district, email…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => updateSearch(e.target.value)}
           className="bg-surfaceAlt border border-border rounded-lg px-3 py-1.5 text-[12.5px] outline-none flex-1 min-w-[160px] text-white"
         />
         <button
@@ -80,7 +97,7 @@ export default function InstitutionsTable({ institutions }) {
           disabled={filtered.length === 0}
           className="text-[12px] px-3 py-1.5 rounded-full border border-teal text-teal font-semibold disabled:opacity-40 whitespace-nowrap"
         >
-          ↓ Export Excel
+          ↓ Export Excel ({filtered.length})
         </button>
       </div>
 
@@ -98,7 +115,7 @@ export default function InstitutionsTable({ institutions }) {
             </tr>
           </thead>
           <tbody>
-            {filtered.map((inst) => (
+            {pageItems.map((inst) => (
               <InstitutionRow
                 key={inst.id}
                 inst={inst}
@@ -110,6 +127,14 @@ export default function InstitutionsTable({ institutions }) {
         </table>
         {filtered.length === 0 && <div className="text-center text-muted text-sm py-8">No institutions match.</div>}
       </div>
+
+      <TablePagination
+        page={currentPage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
     </div>
   );
 }
