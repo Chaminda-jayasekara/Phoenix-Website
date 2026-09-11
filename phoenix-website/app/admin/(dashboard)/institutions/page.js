@@ -26,9 +26,17 @@ export default async function AdminInstitutionsPage() {
     const res = await supabaseAdmin.from("office_bearers").select("*").in("institution_id", ids);
     bearers = res.data || [];
   }
+  // Group bearers by institution once (O(n)) instead of re-scanning the
+  // whole bearers array for every institution (O(n×m)) — matters once
+  // there are thousands of rows.
+  const bearersByInstitution = new Map();
+  for (const b of bearers) {
+    if (!bearersByInstitution.has(b.institution_id)) bearersByInstitution.set(b.institution_id, []);
+    bearersByInstitution.get(b.institution_id).push(b);
+  }
   const merged = (institutions || []).map((inst) => ({
     ...inst,
-    office_bearers: bearers.filter((b) => b.institution_id === inst.id),
+    office_bearers: bearersByInstitution.get(inst.id) || [],
   }));
 
   return (

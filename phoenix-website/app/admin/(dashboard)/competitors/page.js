@@ -26,6 +26,9 @@ export default async function AdminCompetitorsPage() {
     const res = await supabaseAdmin.from("submissions").select("*").in("contestant_id", contIds);
     submissions = res.data || [];
   }
+  // O(1) lookups instead of scanning the full submissions array per
+  // contestant — matters once there are thousands of rows.
+  const submissionByContestant = new Map(submissions.map((s) => [s.contestant_id, s]));
 
   const { data: institutions } = await supabaseAdmin.from("institutions").select("id, name");
   const institutionById = Object.fromEntries((institutions || []).map((i) => [i.id, i.name]));
@@ -37,11 +40,14 @@ export default async function AdminCompetitorsPage() {
     customFields: Array.isArray(c.custom_fields) ? c.custom_fields : [],
   }));
 
-  const merged = (contestants || []).map((c) => ({
-    ...c,
-    institution_name: institutionById[c.institution_id],
-    submission_link: submissions.find((s) => s.contestant_id === c.id)?.submission_link || null,
-  }));
+  const merged = (contestants || []).map((c) => {
+    const submission = submissionByContestant.get(c.id);
+    return {
+      ...c,
+      institution_name: institutionById[c.institution_id],
+      submission_link: submission?.submission_link || null,
+    };
+  });
 
   return (
     <div>
