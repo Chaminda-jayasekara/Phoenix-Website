@@ -1,5 +1,6 @@
 "use client";
 
+import InstitutionSearchSelect from "@/components/InstitutionSearchSelect";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -359,14 +360,11 @@ export default function CategoryRegistrationForm({ category }) {
                 first.
               </div>
             ) : (
-              <Select value={form.institutionId} onChange={(e) => update("institutionId", e.target.value)}>
-                <option value="">Select your institution</option>
-                {institutions.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.name} {i.district ? `(${i.district})` : ""}
-                  </option>
-                ))}
-              </Select>
+              <InstitutionSearchSelect
+                institutions={institutions}
+                value={form.institutionId}
+                onChange={(id) => update("institutionId", id)}
+              />
             )}
             {errors.institutionId && <ErrorText>{errors.institutionId}</ErrorText>}
           </Field>
