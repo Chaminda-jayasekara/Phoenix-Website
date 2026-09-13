@@ -23,6 +23,7 @@ function emptyForm() {
   return {
     name: "",
     otherName: "",
+    clubName: "",
     province: "",
     district: "",
     contact: "",
@@ -59,6 +60,7 @@ export default function RegistrationForm({ type, whatsappLink }) {
     const e = {};
     if (!form.name) e.name = "Required";
     if (form.name === "Other" && !form.otherName) e.otherName = "Required";
+    if (type === "university" && !form.clubName) e.clubName = "Required";
     if (type === "school") {
       if (!form.province) e.province = "Required";
       if (!form.district) e.district = "Required";
@@ -112,6 +114,7 @@ export default function RegistrationForm({ type, whatsappLink }) {
         id: institutionId,
         type,
         name: institutionName,
+        club_name: type === "university" ? form.clubName : null,
         province: type === "school" ? form.province : null,
         district: type === "school" ? form.district : null,
         contact: form.contact || null,
@@ -134,8 +137,9 @@ export default function RegistrationForm({ type, whatsappLink }) {
       if (bearerErr) throw bearerErr;
 
       const link = whatsappLink || null;
+      const displayName = type === "university" && form.clubName ? `${form.clubName} — ${institutionName}` : institutionName;
 
-      setConfirmData({ id: institutionId, link, name: institutionName });
+      setConfirmData({ id: institutionId, link, name: displayName });
     } catch (err) {
       console.error(err);
       setSubmitError(err.message || "Something went wrong saving your registration. Please try again.");
@@ -216,6 +220,13 @@ export default function RegistrationForm({ type, whatsappLink }) {
                   {errors.otherName && <ErrorText>{errors.otherName}</ErrorText>}
                 </div>
               )}
+            </Field>
+          )}
+
+          {type === "university" && (
+            <Field label="Club name" required hint="Some universities have more than one media club — this identifies which one is registering">
+              <Input value={form.clubName} onChange={(e) => updateField("clubName", e.target.value)} placeholder="e.g. Ray Media Unit" />
+              {errors.clubName && <ErrorText>{errors.clubName}</ErrorText>}
             </Field>
           )}
 
@@ -305,6 +316,7 @@ export default function RegistrationForm({ type, whatsappLink }) {
         <Card>
           <div className="text-[13px] text-muted mb-3">Review before submitting</div>
           <ReviewRow label="Institution" value={form.name === "Other" ? form.otherName : form.name} />
+          {type === "university" && <ReviewRow label="Club name" value={form.clubName} />}
           {type === "school" && <ReviewRow label="Location" value={`${form.district}, ${form.province}`} />}
           <ReviewRow label="Email" value={form.email} />
           <ReviewRow label="Contact" value={form.contact || "—"} />

@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import CompetitorsTable from "@/components/admin/CompetitorsTable";
+import { formatInstitutionLabel } from "@/lib/institutions";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -30,8 +31,8 @@ export default async function AdminCompetitorsPage() {
   // contestant — matters once there are thousands of rows.
   const submissionByContestant = new Map(submissions.map((s) => [s.contestant_id, s]));
 
-  const { data: institutions } = await supabaseAdmin.from("institutions").select("id, name");
-  const institutionById = Object.fromEntries((institutions || []).map((i) => [i.id, i.name]));
+  const { data: institutions } = await supabaseAdmin.from("institutions").select("id, type, name, club_name");
+  const institutionById = Object.fromEntries((institutions || []).map((i) => [i.id, i]));
 
   const { data: categoriesData } = await supabaseAdmin.from("categories").select("*").order("sort_order");
   const categories = (categoriesData || []).map((c) => ({
@@ -44,7 +45,7 @@ export default async function AdminCompetitorsPage() {
     const submission = submissionByContestant.get(c.id);
     return {
       ...c,
-      institution_name: institutionById[c.institution_id],
+      institution_name: formatInstitutionLabel(institutionById[c.institution_id]),
       submission_link: submission?.submission_link || null,
     };
   });

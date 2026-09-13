@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { formatInstitutionLabel } from "@/lib/institutions";
 
 const MAX_RESULTS = 50;
 
@@ -16,7 +17,10 @@ export default function InstitutionSearchSelect({ institutions, value, onChange 
     const q = query.trim().toLowerCase();
     const list = q
       ? institutions.filter(
-          (i) => i.name.toLowerCase().includes(q) || (i.district || "").toLowerCase().includes(q)
+          (i) =>
+            i.name.toLowerCase().includes(q) ||
+            (i.district || "").toLowerCase().includes(q) ||
+            (i.club_name || "").toLowerCase().includes(q)
         )
       : institutions;
     return list.slice(0, MAX_RESULTS);
@@ -58,7 +62,7 @@ export default function InstitutionSearchSelect({ institutions, value, onChange 
     }
   }
 
-  const displayValue = open ? query : selected ? formatLabel(selected) : query;
+  const displayValue = open ? query : selected ? formatInstitutionLabel(selected) : query;
 
   return (
     <div ref={containerRef} className="relative">
@@ -95,7 +99,7 @@ export default function InstitutionSearchSelect({ institutions, value, onChange 
                     i === highlighted ? "bg-surfaceAlt" : ""
                   }`}
                 >
-                  {inst.name}
+                  {formatInstitutionLabel(inst)}
                   {inst.district && <span className="text-muted text-[11px]"> ({inst.district})</span>}
                 </button>
               ))}
@@ -110,8 +114,4 @@ export default function InstitutionSearchSelect({ institutions, value, onChange 
       )}
     </div>
   );
-}
-
-function formatLabel(inst) {
-  return inst.district ? `${inst.name} (${inst.district})` : inst.name;
 }

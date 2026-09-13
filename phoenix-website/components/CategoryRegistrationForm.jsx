@@ -1,6 +1,7 @@
 "use client";
 
 import InstitutionSearchSelect from "@/components/InstitutionSearchSelect";
+import { formatInstitutionLabel } from "@/lib/institutions";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import {
@@ -51,7 +52,7 @@ export default function CategoryRegistrationForm({ category }) {
     async function loadInstitutions() {
       const { data, error } = await supabase
         .from("institutions_public")
-        .select("id, type, name, district, province, address, postal_code")
+        .select("id, type, name, club_name, district, province, address, postal_code")
         .order("name");
       if (!error) setInstitutions(data || []);
       setLoadingInstitutions(false);
@@ -398,7 +399,7 @@ export default function CategoryRegistrationForm({ category }) {
           {category.nestedSubCategories && (
             <ReviewRow label="Event" value={`${form.eventType} — ${form.language}`} />
           )}
-          <ReviewRow label="Institution" value={selectedInstitution?.name} />
+          <ReviewRow label="Institution" value={formatInstitutionLabel(selectedInstitution)} />
           <ReviewRow label="Contact" value={form.contact} />
           {customFields.map((f) => (
             <ReviewRow

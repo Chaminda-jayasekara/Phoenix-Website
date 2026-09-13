@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import * as XLSX from "xlsx";
 import TablePagination from "@/components/admin/TablePagination";
+import { formatInstitutionLabel } from "@/lib/institutions";
 
 const PAGE_SIZE = 50;
 
@@ -12,6 +13,7 @@ function exportInstitutions(list, label) {
     const get = (role) => bearers.find((b) => b.role === role);
     return {
       Name: inst.name,
+      "Club Name": inst.club_name || "",
       Type: inst.type,
       Province: inst.province || "",
       District: inst.district || "",
@@ -51,6 +53,7 @@ export default function InstitutionsTable({ institutions }) {
         (i) =>
           i.name.toLowerCase().includes(q) ||
           (i.district || "").toLowerCase().includes(q) ||
+          (i.club_name || "").toLowerCase().includes(q) ||
           i.email.toLowerCase().includes(q)
       );
     }
@@ -87,7 +90,7 @@ export default function InstitutionsTable({ institutions }) {
           </button>
         ))}
         <input
-          placeholder="Search name, district, email…"
+          placeholder="Search name, club, district, email…"
           value={search}
           onChange={(e) => updateSearch(e.target.value)}
           className="bg-surfaceAlt border border-border rounded-lg px-3 py-1.5 text-[12.5px] outline-none flex-1 min-w-[160px] text-white"
@@ -145,7 +148,7 @@ function InstitutionRow({ inst, expanded, onToggle }) {
   return (
     <>
       <tr className="border-t border-border hover:bg-surfaceAlt/60 cursor-pointer" onClick={onToggle}>
-        <td className="px-3 py-2.5 font-semibold">{inst.name}</td>
+        <td className="px-3 py-2.5 font-semibold">{formatInstitutionLabel(inst)}</td>
         <td className="px-3 py-2.5 capitalize">{inst.type}</td>
         <td className="px-3 py-2.5">{inst.district || "—"}</td>
         <td className="px-3 py-2.5">{inst.contact || "—"}</td>
