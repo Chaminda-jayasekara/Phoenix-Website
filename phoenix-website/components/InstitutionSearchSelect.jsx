@@ -20,7 +20,8 @@ export default function InstitutionSearchSelect({ institutions, value, onChange 
           (i) =>
             i.name.toLowerCase().includes(q) ||
             (i.district || "").toLowerCase().includes(q) ||
-            (i.club_name || "").toLowerCase().includes(q)
+            (i.club_name || "").toLowerCase().includes(q) ||
+            (i.representative_name || "").toLowerCase().includes(q)
         )
       : institutions;
     return list.slice(0, MAX_RESULTS);

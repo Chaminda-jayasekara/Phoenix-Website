@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { PROVINCES, GOVT_UNIVERSITIES } from "@/lib/data";
+import SearchableSelect from "@/components/SearchableSelect";
 import {
   EmberProgress,
   Field,
@@ -23,7 +24,9 @@ function emptyForm() {
   return {
     name: "",
     otherName: "",
+    entryType: "club",
     clubName: "",
+    representativeName: "",
     province: "",
     district: "",
     contact: "",
@@ -49,6 +52,12 @@ export default function RegistrationForm({ type, whatsappLink }) {
   const [submitError, setSubmitError] = useState("");
   const [confirmData, setConfirmData] = useState(null);
 
+  // University clubs go through the full flow (club name + three office
+  // bearers). A university entering as an individual only needs their
+  // own name, contact, email and address — no club name, no office
+  // bearers, no postal code step. Schools are unaffected either way.
+  const isIndividual = type === "university" && form.entryType === "individual";
+
   function updateField(key, value) {
     setForm((f) => ({ ...f, [key]: value }));
   }
@@ -60,16 +69,17 @@ export default function RegistrationForm({ type, whatsappLink }) {
     const e = {};
     if (!form.name) e.name = "Required";
     if (form.name === "Other" && !form.otherName) e.otherName = "Required";
-    if (type === "university" && !form.clubName) e.clubName = "Required";
+    if (type === "university" && form.entryType === "club" && !form.clubName) e.clubName = "Required";
+    if (isIndividual && !form.representativeName) e.representativeName = "Required";
     if (type === "school") {
       if (!form.province) e.province = "Required";
       if (!form.district) e.district = "Required";
     }
     if (!form.email) e.email = "Required";
     else if (!/^\S+@\S+\.\S+$/.test(form.email)) e.email = "Invalid email";
-    if (type === "school" && !form.contact) e.contact = "Required";
+    if ((type === "school" || isIndividual) && !form.contact) e.contact = "Required";
     if (!form.address) e.address = "Required";
-    if (!form.postalCode) e.postalCode = "Required";
+    if (!isIndividual && !form.postalCode) e.postalCode = "Required";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -87,7 +97,9 @@ export default function RegistrationForm({ type, whatsappLink }) {
   }
 
   function goNext() {
-    if (step === 1 && validateStep1()) setStep(2);
+    // An individual entrant has nothing to fill in for the office
+    // bearers step, so it's skipped entirely — straight to review.
+    if (step === 1 && validateStep1()) setStep(isIndividual ? 3 : 2);
     else if (step === 2 && validateStep2()) setStep(3);
   }
 
@@ -114,30 +126,40 @@ export default function RegistrationForm({ type, whatsappLink }) {
         id: institutionId,
         type,
         name: institutionName,
-        club_name: type === "university" ? form.clubName : null,
+        entry_type: type === "university" ? form.entryType : null,
+        club_name: type === "university" && form.entryType === "club" ? form.clubName : null,
+        representative_name: isIndividual ? form.representativeName : null,
         province: type === "school" ? form.province : null,
         district: type === "school" ? form.district : null,
         contact: form.contact || null,
         email: form.email,
         address: form.address,
-        postal_code: form.postalCode,
+        postal_code: isIndividual ? null : form.postalCode,
       });
 
       if (instErr) throw instErr;
 
-      const bearerRows = ["mic", "president", "secretary"].map((role) => ({
-        institution_id: institutionId,
-        role,
-        name: form[role].name,
-        contact: form[role].contact,
-        email: form[role].email,
-      }));
+      // Individual entrants have no office bearers — they are the sole
+      // registrant, already captured on the institution row itself.
+      if (!isIndividual) {
+        const bearerRows = ["mic", "president", "secretary"].map((role) => ({
+          institution_id: institutionId,
+          role,
+          name: form[role].name,
+          contact: form[role].contact,
+          email: form[role].email,
+        }));
 
-      const { error: bearerErr } = await supabase.from("office_bearers").insert(bearerRows);
-      if (bearerErr) throw bearerErr;
+        const { error: bearerErr } = await supabase.from("office_bearers").insert(bearerRows);
+        if (bearerErr) throw bearerErr;
+      }
 
       const link = whatsappLink || null;
-      const displayName = type === "university" && form.clubName ? `${form.clubName} — ${institutionName}` : institutionName;
+      const displayName = isIndividual
+        ? `${form.representativeName} — ${institutionName}`
+        : type === "university" && form.clubName
+        ? `${form.clubName} — ${institutionName}`
+        : institutionName;
 
       setConfirmData({ id: institutionId, link, name: displayName });
     } catch (err) {
@@ -181,7 +203,11 @@ export default function RegistrationForm({ type, whatsappLink }) {
         {type === "school" ? "School" : "University"} Registration
       </h2>
 
-      <EmberProgress step={step} total={3} labels={["Institution", "Office Bearers", "Review"]} />
+      {isIndividual ? (
+        <EmberProgress step={step === 3 ? 2 : 1} total={2} labels={["Your Details", "Review"]} />
+      ) : (
+        <EmberProgress step={step} total={3} labels={["Institution", "Office Bearers", "Review"]} />
+      )}
 
       {step === 1 && (
         <Card>
@@ -205,14 +231,12 @@ export default function RegistrationForm({ type, whatsappLink }) {
             </Field>
           ) : (
             <Field label="University name" required>
-              <Select value={form.name} onChange={(e) => updateField("name", e.target.value)}>
-                <option value="">Select from list</option>
-                {GOVT_UNIVERSITIES.map((u) => (
-                  <option key={u} value={u}>
-                    {u}
-                  </option>
-                ))}
-              </Select>
+              <SearchableSelect
+                options={GOVT_UNIVERSITIES}
+                value={form.name}
+                onChange={(v) => updateField("name", v)}
+                placeholder="Type to search your university…"
+              />
               {errors.name && <ErrorText>{errors.name}</ErrorText>}
               {form.name === "Other" && (
                 <div className="mt-2">
@@ -224,9 +248,49 @@ export default function RegistrationForm({ type, whatsappLink }) {
           )}
 
           {type === "university" && (
+            <Field label="Registering as" required>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => updateField("entryType", "club")}
+                  className={`flex-1 px-3 py-2.5 rounded-lg text-sm font-semibold border transition-colors ${
+                    form.entryType === "club"
+                      ? "bg-ember text-[#1A0E06] border-transparent"
+                      : "bg-surfaceAlt text-muted border-border"
+                  }`}
+                >
+                  Club
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateField("entryType", "individual")}
+                  className={`flex-1 px-3 py-2.5 rounded-lg text-sm font-semibold border transition-colors ${
+                    form.entryType === "individual"
+                      ? "bg-ember text-[#1A0E06] border-transparent"
+                      : "bg-surfaceAlt text-muted border-border"
+                  }`}
+                >
+                  Individual
+                </button>
+              </div>
+            </Field>
+          )}
+
+          {type === "university" && form.entryType === "club" && (
             <Field label="Club name" required hint="Some universities have more than one media club — this identifies which one is registering">
               <Input value={form.clubName} onChange={(e) => updateField("clubName", e.target.value)} placeholder="e.g. Ray Media Unit" />
               {errors.clubName && <ErrorText>{errors.clubName}</ErrorText>}
+            </Field>
+          )}
+
+          {isIndividual && (
+            <Field label="Your full name" required>
+              <Input
+                value={form.representativeName}
+                onChange={(e) => updateField("representativeName", e.target.value)}
+                placeholder="e.g. Nimal Perera"
+              />
+              {errors.representativeName && <ErrorText>{errors.representativeName}</ErrorText>}
             </Field>
           )}
 
@@ -263,7 +327,11 @@ export default function RegistrationForm({ type, whatsappLink }) {
             </div>
           )}
 
-          <Field label="Contact No" required={type === "school"} hint={type === "university" ? "Optional" : undefined}>
+          <Field
+            label="Contact No"
+            required={type === "school" || isIndividual}
+            hint={type === "university" && !isIndividual ? "Optional" : undefined}
+          >
             <Input value={form.contact} onChange={(e) => updateField("contact", e.target.value)} placeholder="07XXXXXXXX" />
             {errors.contact && <ErrorText>{errors.contact}</ErrorText>}
           </Field>
@@ -278,10 +346,12 @@ export default function RegistrationForm({ type, whatsappLink }) {
             {errors.address && <ErrorText>{errors.address}</ErrorText>}
           </Field>
 
-          <Field label="Postal Code" required>
-            <Input value={form.postalCode} onChange={(e) => updateField("postalCode", e.target.value)} />
-            {errors.postalCode && <ErrorText>{errors.postalCode}</ErrorText>}
-          </Field>
+          {!isIndividual && (
+            <Field label="Postal Code" required>
+              <Input value={form.postalCode} onChange={(e) => updateField("postalCode", e.target.value)} />
+              {errors.postalCode && <ErrorText>{errors.postalCode}</ErrorText>}
+            </Field>
+          )}
 
           <div className="flex justify-end mt-2">
             <Button onClick={goNext}>Continue</Button>
@@ -316,18 +386,22 @@ export default function RegistrationForm({ type, whatsappLink }) {
         <Card>
           <div className="text-[13px] text-muted mb-3">Review before submitting</div>
           <ReviewRow label="Institution" value={form.name === "Other" ? form.otherName : form.name} />
-          {type === "university" && <ReviewRow label="Club name" value={form.clubName} />}
+          {type === "university" && (
+            <ReviewRow label={isIndividual ? "Registering as" : "Club name"} value={isIndividual ? "Individual" : form.clubName} />
+          )}
+          {isIndividual && <ReviewRow label="Your name" value={form.representativeName} />}
           {type === "school" && <ReviewRow label="Location" value={`${form.district}, ${form.province}`} />}
           <ReviewRow label="Email" value={form.email} />
           <ReviewRow label="Contact" value={form.contact || "—"} />
-          <ReviewRow label="Address" value={`${form.address}, ${form.postalCode}`} />
-          {["mic", "president", "secretary"].map((role) => (
-            <ReviewRow
-              key={role}
-              label={role === "mic" ? (type === "university" ? "Sr. Treasurer/MIC" : "MIC") : role[0].toUpperCase() + role.slice(1)}
-              value={`${form[role].name} · ${form[role].contact}`}
-            />
-          ))}
+          <ReviewRow label="Address" value={isIndividual ? form.address : `${form.address}, ${form.postalCode}`} />
+          {!isIndividual &&
+            ["mic", "president", "secretary"].map((role) => (
+              <ReviewRow
+                key={role}
+                label={role === "mic" ? (type === "university" ? "Sr. Treasurer/MIC" : "MIC") : role[0].toUpperCase() + role.slice(1)}
+                value={`${form[role].name} · ${form[role].contact}`}
+              />
+            ))}
           {submitError && <ErrorText>{submitError}</ErrorText>}
           <label className="flex items-start gap-2 mt-4 text-[12.5px] text-muted">
             <input
@@ -346,7 +420,7 @@ export default function RegistrationForm({ type, whatsappLink }) {
             </span>
           </label>
           <div className="flex justify-between mt-5">
-            <Button variant="text" onClick={() => setStep(2)}>
+            <Button variant="text" onClick={() => setStep(isIndividual ? 1 : 2)}>
               ← Back
             </Button>
             <Button onClick={handleSubmit} disabled={submitting || !form.consent}>

@@ -31,7 +31,9 @@ export default async function AdminCompetitorsPage() {
   // contestant — matters once there are thousands of rows.
   const submissionByContestant = new Map(submissions.map((s) => [s.contestant_id, s]));
 
-  const { data: institutions } = await supabaseAdmin.from("institutions").select("id, type, name, club_name");
+  const { data: institutions } = await supabaseAdmin
+    .from("institutions")
+    .select("id, type, name, club_name, entry_type, representative_name");
   const institutionById = Object.fromEntries((institutions || []).map((i) => [i.id, i]));
 
   const { data: categoriesData } = await supabaseAdmin.from("categories").select("*").order("sort_order");

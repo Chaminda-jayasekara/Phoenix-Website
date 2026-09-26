@@ -52,7 +52,7 @@ export default function CategoryRegistrationForm({ category }) {
     async function loadInstitutions() {
       const { data, error } = await supabase
         .from("institutions_public")
-        .select("id, type, name, club_name, district, province, address, postal_code")
+        .select("id, type, name, club_name, entry_type, representative_name, district, province, address, postal_code")
         .order("name");
       if (!error) setInstitutions(data || []);
       setLoadingInstitutions(false);
@@ -372,7 +372,8 @@ export default function CategoryRegistrationForm({ category }) {
 
           {selectedInstitution && (
             <div className="text-[12.5px] text-muted mt-2 mb-2">
-              {selectedInstitution.address}, {selectedInstitution.postal_code}
+              {selectedInstitution.address}
+              {selectedInstitution.postal_code ? `, ${selectedInstitution.postal_code}` : ""}
             </div>
           )}
 

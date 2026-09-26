@@ -14,13 +14,15 @@ function exportInstitutions(list, label) {
     return {
       Name: inst.name,
       "Club Name": inst.club_name || "",
+      "Entry Type": inst.entry_type || "",
+      "Representative Name": inst.representative_name || "",
       Type: inst.type,
       Province: inst.province || "",
       District: inst.district || "",
       Email: inst.email,
       Contact: inst.contact || "",
       Address: inst.address,
-      "Postal Code": inst.postal_code,
+      "Postal Code": inst.postal_code || "",
       "MIC Name": get("mic")?.name || "",
       "MIC Contact": get("mic")?.contact || "",
       "MIC Email": get("mic")?.email || "",
@@ -54,6 +56,7 @@ export default function InstitutionsTable({ institutions }) {
           i.name.toLowerCase().includes(q) ||
           (i.district || "").toLowerCase().includes(q) ||
           (i.club_name || "").toLowerCase().includes(q) ||
+          (i.representative_name || "").toLowerCase().includes(q) ||
           i.email.toLowerCase().includes(q)
       );
     }
@@ -162,20 +165,30 @@ function InstitutionRow({ inst, expanded, onToggle }) {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-[12px]">
               <div>
                 <span className="text-muted">Address: </span>
-                {inst.address}, {inst.postal_code}
+                {inst.address}
+                {inst.postal_code ? `, ${inst.postal_code}` : ""}
               </div>
-              <div>
-                <span className="text-muted">{inst.type === "university" ? "Sr. Treasurer/MIC" : "MIC"}: </span>
-                {get("mic")?.name || "—"} · {get("mic")?.contact || "—"}
-              </div>
-              <div>
-                <span className="text-muted">President: </span>
-                {get("president")?.name || "—"} · {get("president")?.contact || "—"}
-              </div>
-              <div>
-                <span className="text-muted">Secretary: </span>
-                {get("secretary")?.name || "—"} · {get("secretary")?.contact || "—"}
-              </div>
+              {inst.entry_type === "individual" ? (
+                <div>
+                  <span className="text-muted">Representative: </span>
+                  {inst.representative_name || "—"} · {inst.contact || "—"}
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <span className="text-muted">{inst.type === "university" ? "Sr. Treasurer/MIC" : "MIC"}: </span>
+                    {get("mic")?.name || "—"} · {get("mic")?.contact || "—"}
+                  </div>
+                  <div>
+                    <span className="text-muted">President: </span>
+                    {get("president")?.name || "—"} · {get("president")?.contact || "—"}
+                  </div>
+                  <div>
+                    <span className="text-muted">Secretary: </span>
+                    {get("secretary")?.name || "—"} · {get("secretary")?.contact || "—"}
+                  </div>
+                </>
+              )}
             </div>
           </td>
         </tr>
