@@ -4,6 +4,7 @@ import Countdown from "@/components/Countdown";
 import RulesEmbed from "@/components/RulesEmbed";
 import { getSiteSettings } from "@/lib/categories";
 import PageShell from "@/components/PageShell";
+import QuickLinks from "@/components/QuickLinks";
 
 // Cached for 60 seconds, then refreshed on the next request — avoids
 // hitting the database on every single page view under high traffic,
@@ -44,6 +45,8 @@ export default async function Home() {
         {settings?.hero_description ||
           "A celebration of creativity, resilience, and innovation in media arts. Get ready to witness the rebirth of ideas and the rise of new voices!"}
       </p>
+
+      {settings?.after_movie_voting_open !== false && <QuickLinks />}
 
       <div className="mb-8">
         <div className="text-[12.5px] text-muted mb-3 font-semibold">Rules & Regulations</div>

@@ -7,6 +7,7 @@ const NAV_LINKS = [
   { href: "/register/school", label: "School" },
   { href: "/register/university", label: "University" },
   { href: "/categories", label: "Compete" },
+  { href: "/after-movie", label: "After Movie" },
 ];
 
 export default function SiteHeader() {
