@@ -32,30 +32,30 @@ export function makeSlug(text) {
   return `${base}-${randomBytes(2).toString("hex")}`;
 }
 
-// ---------- Voter identity (server-only) ----------
-
-export const VOTER_COOKIE = "phoenix_voter";
-
-export function newVoterId() {
-  return randomBytes(16).toString("hex");
-}
-
+// Only used as an audit trail on each like (not for limiting anymore).
 export function hashIp(ip) {
   const salt = process.env.VOTE_HASH_SALT || process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD || "phoenix";
   return createHash("sha256").update(`${salt}:${ip || "unknown"}`).digest("hex").slice(0, 32);
 }
 
-// ---------- On/off switch ----------
+// ---------- Voting settings (Admin → After Movie) ----------
 
-// Controlled from Admin → After Movie. Defaults to OPEN if the setting
-// (or the column) doesn't exist yet.
-export async function isVotingOpen() {
+// open: master on/off switch.
+// maxLikes: likes one person may give in total (0 = no overall cap, still 1 per video).
+export async function getVotingSettings() {
   const { data } = await supabaseAdmin
     .from("site_settings")
-    .select("after_movie_voting_open")
+    .select("after_movie_voting_open, after_movie_max_likes_per_person")
     .eq("id", 1)
     .maybeSingle();
-  return data?.after_movie_voting_open !== false;
+  return {
+    open: data?.after_movie_voting_open !== false,
+    maxLikes: Number.isInteger(data?.after_movie_max_likes_per_person) ? data.after_movie_max_likes_per_person : 1,
+  };
+}
+
+export async function isVotingOpen() {
+  return (await getVotingSettings()).open;
 }
 
 // ---------- Queries ----------

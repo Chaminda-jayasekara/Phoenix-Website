@@ -1,16 +1,11 @@
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageShell from "@/components/PageShell";
 import VideoCard from "@/components/after-movie/VideoCard";
-import {
-  getPublishedVideoBySlug,
-  getLikedVideoIds,
-  driveThumbnailUrl,
-  isVotingOpen,
-  VOTER_COOKIE,
-} from "@/lib/afterMovie";
 import VotingClosed from "@/components/after-movie/VotingClosed";
+import VoterAuthProvider, { VoterBar } from "@/components/after-movie/VoterAuthProvider";
+import { getPublishedVideoBySlug, getLikedVideoIds, driveThumbnailUrl, isVotingOpen } from "@/lib/afterMovie";
+import { getVoterSession } from "@/lib/voterSession";
 
 export const dynamic = "force-dynamic";
 
@@ -41,20 +36,23 @@ export default async function SingleVideoPage({ params }) {
   const video = await getPublishedVideoBySlug(params.slug);
   if (!video) notFound();
 
-  const voterId = cookies().get(VOTER_COOKIE)?.value;
-  const liked = await getLikedVideoIds(voterId, [video.id]);
+  const session = getVoterSession();
+  const liked = await getLikedVideoIds(session?.voterId, [video.id]);
 
   return (
     <PageShell>
-      <div className="text-[11px] tracking-widest text-muted uppercase font-semibold mb-3">
-        Most Popular After Movie
-      </div>
-      <VideoCard video={video} liked={liked.has(video.id)} headingLevel={1} />
-      <div className="mt-5 text-center">
-        <Link href="/after-movie" className="text-muted text-[12.5px]">
-          See all entries →
-        </Link>
-      </div>
+      <VoterAuthProvider initialUser={session ? { name: session.name } : null}>
+        <div className="text-[11px] tracking-widest text-muted uppercase font-semibold mb-3">
+          Most Popular After Movie
+        </div>
+        <VoterBar />
+        <VideoCard video={video} liked={liked.has(video.id)} headingLevel={1} />
+        <div className="mt-5 text-center">
+          <Link href="/after-movie" className="text-muted text-[12.5px]">
+            See all entries →
+          </Link>
+        </div>
+      </VoterAuthProvider>
     </PageShell>
   );
 }

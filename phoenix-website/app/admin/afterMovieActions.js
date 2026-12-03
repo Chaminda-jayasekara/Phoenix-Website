@@ -133,3 +133,15 @@ export async function setAfterMovieVotingOpen(open) {
   revalidatePath("/admin/after-movie");
   return { success: true };
 }
+
+// How many likes one person (Google account) may give in total.
+// 1 = a single favourite · N = up to N · 0 = no overall cap (still 1 per video).
+export async function setAfterMovieMaxLikes(value) {
+  await requireAdmin();
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 20) return { error: "Choose a number from 0 to 20." };
+  const { error } = await supabaseAdmin.from("site_settings").update({ after_movie_max_likes_per_person: n }).eq("id", 1);
+  if (error) return { error: error.message };
+  revalidatePath("/admin/after-movie");
+  return { success: true };
+}

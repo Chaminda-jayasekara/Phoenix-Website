@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import AfterMovieRowActions from "@/components/admin/AfterMovieRowActions";
 import AfterMovieImport from "@/components/admin/AfterMovieImport";
 import AfterMovieVotingToggle from "@/components/admin/AfterMovieVotingToggle";
-import { isVotingOpen } from "@/lib/afterMovie";
+import { getVotingSettings } from "@/lib/afterMovie";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,7 +16,7 @@ export default async function AdminAfterMoviePage() {
     .order("like_count", { ascending: false })
     .order("created_at", { ascending: true });
 
-  const votingOpen = await isVotingOpen();
+  const settings = await getVotingSettings();
   const total = (videos || []).reduce((n, v) => n + v.like_count, 0);
 
   return (
@@ -31,7 +31,7 @@ export default async function AdminAfterMoviePage() {
         {(videos || []).length} videos · {total} total likes · sorted by likes (leaderboard order).
       </p>
 
-      <AfterMovieVotingToggle initialOpen={votingOpen} />
+      <AfterMovieVotingToggle initialOpen={settings.open} initialMaxLikes={settings.maxLikes} />
       <AfterMovieImport />
 
       {error && <p className="text-danger text-sm">Failed to load: {error.message}</p>}

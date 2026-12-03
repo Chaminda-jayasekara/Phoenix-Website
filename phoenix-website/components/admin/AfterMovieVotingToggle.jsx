@@ -1,11 +1,21 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setAfterMovieVotingOpen } from "@/app/admin/afterMovieActions";
+import { setAfterMovieVotingOpen, setAfterMovieMaxLikes } from "@/app/admin/afterMovieActions";
 
-export default function AfterMovieVotingToggle({ initialOpen }) {
+const LIMIT_OPTIONS = [
+  { value: 1, label: "1 like per person (total)" },
+  { value: 2, label: "2 likes per person" },
+  { value: 3, label: "3 likes per person" },
+  { value: 5, label: "5 likes per person" },
+  { value: 0, label: "1 like per video (no total cap)" },
+];
+
+export default function AfterMovieVotingToggle({ initialOpen, initialMaxLikes = 1 }) {
   const [open, setOpen] = useState(initialOpen);
+  const [maxLikes, setMaxLikes] = useState(initialMaxLikes);
   const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function toggle() {
@@ -17,6 +27,24 @@ export default function AfterMovieVotingToggle({ initialOpen }) {
       if (res?.error) {
         setOpen(!next);
         setError(res.error);
+      }
+    });
+  }
+
+  function changeLimit(e) {
+    const prev = maxLikes;
+    const next = Number(e.target.value);
+    setError("");
+    setSaved(false);
+    setMaxLikes(next);
+    startTransition(async () => {
+      const res = await setAfterMovieMaxLikes(next);
+      if (res?.error) {
+        setMaxLikes(prev);
+        setError(res.error);
+      } else {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 1800);
       }
     });
   }
@@ -58,6 +86,30 @@ export default function AfterMovieVotingToggle({ initialOpen }) {
           />
         </button>
       </div>
+
+      <div className="mt-4 pt-4 border-t border-border">
+        <label className="text-[12.5px] font-semibold block mb-1.5" htmlFor="maxLikes">
+          Like limit (Google sign-in required)
+        </label>
+        <select
+          id="maxLikes"
+          value={maxLikes}
+          onChange={changeLimit}
+          disabled={pending}
+          className="w-full bg-surfaceAlt border border-border rounded-lg px-3 py-2.5 text-white text-sm outline-none"
+        >
+          {LIMIT_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <p className="text-muted text-[11px] mt-1.5">
+          Changing this doesn&apos;t remove likes already given.
+          {saved && <span className="text-teal font-semibold"> Saved ✓</span>}
+        </p>
+      </div>
+
       {error && <div className="text-danger text-[11px] mt-2">{error}</div>}
     </div>
   );
